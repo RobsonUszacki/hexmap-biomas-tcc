@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "Se usar este software, cite-o como abaixo."
+type: software
+title: "Geração e Regeneração Procedural de Mapas Hexagonais 2D de Biomas para RPG de Mesa"
+authors:
+  - family-names: Uszacki
+    given-names: Robson Lopes
+repository-code: "https://github.com/RobsonUszacki/hexmap-biomas-tcc"
+license: Apache-2.0
+date-released: 2026-12-07
+keywords:
+  - procedural generation
+  - hexagonal grid
+  - biome map
+  - tabletop RPG
+preferred-citation:
+  type: thesis
+  thesis-type: "Trabalho de Conclusão de Curso (Bacharelado em Ciência da Computação)"
+  title: "Geração e Regeneração Procedural de Mapas Hexagonais 2D de Biomas para RPG de Mesa"
+  authors:
+    - family-names: Uszacki
+      given-names: Robson Lopes
+  institution:
+    name: "Pontifícia Universidade Católica do Rio Grande do Sul"
+    city: Porto Alegre
+    country: BR
+  year: 2026
+  url: "https://github.com/RobsonUszacki/hexmap-biomas-tcc"

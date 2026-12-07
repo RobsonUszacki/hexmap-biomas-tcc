@@ -10,6 +10,7 @@ Ferramenta web que gera e regenera parcialmente mapas hexagonais de biomas para 
 | **Instituição** | Pontifícia Universidade Católica do Rio Grande do Sul (PUCRS) |
 | **Ano** | 2026 |
 | **Monografia** | [TCCII-RobsonUszacki.pdf](TCCII-RobsonUszacki.pdf) |
+| **Licença do código** | [Apache 2.0](LICENSE) |
 
 ## Sumário
 
@@ -25,6 +26,7 @@ Ferramenta web que gera e regenera parcialmente mapas hexagonais de biomas para 
 - [Desempenho](#desempenho)
 - [Limitações conhecidas](#limitações-conhecidas)
 - [Como citar](#como-citar)
+- [Licença](#licença)
 
 ## Sobre o trabalho
 
@@ -230,3 +232,11 @@ Em grades grandes, o custo está no navegador (desenho do mapa), não no servido
 ## Como citar
 
 > USZACKI, Robson Lopes. **Geração e Regeneração Procedural de Mapas Hexagonais 2D de Biomas para RPG de Mesa**. 2026. Trabalho de Conclusão de Curso (Bacharelado em Ciência da Computação) – Escola Politécnica, Pontifícia Universidade Católica do Rio Grande do Sul, Porto Alegre, 2026. Orientador: Prof. Dr. Márcio Sarroglia Pinho.
+
+Ou pelo botão **Cite this repository** no GitHub, gerado a partir de [CITATION.cff](CITATION.cff).
+
+## Licença
+
+O código-fonte e o executável estão sob a [Apache License 2.0](LICENSE): podem ser usados, modificados e redistribuídos, inclusive comercialmente, desde que se mantenham o aviso de copyright, a licença e o arquivo [NOTICE](NOTICE), e que se indique o que foi modificado.
+
+A monografia ([TCCII-RobsonUszacki.pdf](TCCII-RobsonUszacki.pdf)) não está coberta por essa licença: todos os direitos reservados ao autor, e as figuras de terceiros nela reproduzidas pertencem aos seus respectivos titulares.

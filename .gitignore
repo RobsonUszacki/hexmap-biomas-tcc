@@ -1,0 +1,34 @@
+# Go
+/server/**/*.exe
+/server/**/*.test
+/server/*.prof
+/server/server
+
+# Página compilada para embutir no server.exe (npm run build -- --outDir ../server/cmd/server/web)
+/server/cmd/server/web/
+
+# Avaliação de plausibilidade: dados do WorldClim e saídas ficam locais;
+# só as receitas usadas pelo aplicativo são versionadas.
+/server/cmd/realism/data/
+/server/cmd/realism/out/*
+!/server/cmd/realism/out/clima10km/
+/server/cmd/realism/out/clima10km/*
+!/server/cmd/realism/out/clima10km/receita_10km_*.json
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.log
+
+# Editor / SO
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.sw?
+
+# Estado local do Claude Code
+/.claude/

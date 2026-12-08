@@ -154,6 +154,10 @@ go build -tags embedweb -trimpath -ldflags "-s -w" -o ../server.exe ./cmd/server
 
 Para outro sistema, defina `GOOS`/`GOARCH` antes do `go build` (por exemplo `GOOS=linux GOARCH=amd64`, com saída `../server`); nesse caso o navegador não abre sozinho e o endereço é mostrado no terminal.
 
+### Hospedar a versão web
+
+No Render, crie um Web Service com runtime **Docker**, usando a raiz do repositório e o `Dockerfile` incluído. Use `/healthz` como caminho da verificação de saúde. O servidor lê `PORT` da plataforma e entrega a interface e a API no mesmo endereço HTTPS. Projetos continuam sendo salvos como arquivos no navegador.
+
 ## API
 
 | Método e rota | Descrição |
@@ -161,7 +165,7 @@ Para outro sistema, defina `GOOS`/`GOARCH` antes do `go build` (por exemplo `GOO
 | `POST /projects/generate` | Roda o pipeline de geração; com `selection`, regenera só uma área e a resposta traz apenas `changedCells` |
 | `POST /projects/expand` | Aumenta a grade em qualquer lado (`left`, `top`, `right`, `bottom`) sem alterar as células existentes |
 
-O corpo é o projeto em JSON, o mesmo formato do arquivo salvo pela interface. Sem autenticação e com CORS aberto: feita para uso local.
+O corpo é o projeto em JSON, o mesmo formato do arquivo salvo pela interface. No modo hospedado, as rotas são usadas pela interface na mesma origem e aceitam até duas operações de mapa simultâneas. O CORS é habilitado no modo de desenvolvimento com React e Go em portas separadas.
 
 ## Testes
 
@@ -170,7 +174,7 @@ cd server
 go vet ./...
 go test ./...
 
-cd web
+cd ../web
 npx tsc --noEmit -p tsconfig.app.json
 npm test
 npm run lint
@@ -227,7 +231,7 @@ Em grades grandes, o custo está no navegador (desenho do mapa), não no servido
 - O mapa ilustrado é um único canvas de até 32 Mpx: num mapa grande, o zoom para antes de os hexágonos ficarem grandes na tela.
 - A exportação para Fantasy Grounds Unity segue a documentação do programa e não foi testada nele.
 - O JSON do projeto não tem campo de versão.
-- A API não tem autenticação nem limite de pedidos: não deve ser exposta publicamente sem revisão.
+- A versão hospedada é uma demonstração pública sem contas. O limite de concorrência protege as operações de geração e expansão.
 
 ## Como citar
 

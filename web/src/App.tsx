@@ -557,6 +557,16 @@ export default function App() {
     [cells],
   );
 
+  const [slowGeneration, setSlowGeneration] = useState(false);
+  useEffect(() => {
+    if (!pending) {
+      setSlowGeneration(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSlowGeneration(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+
   const processingArea = !pending ? undefined : hasSelection ? selection : "all";
 
   const handleGenerateClick = () => {
@@ -731,6 +741,11 @@ export default function App() {
                 : "Regenerar tudo agora"}
             {pending && <span className="pending-badge">Atualizando…</span>}
           </button>
+          {pending && slowGeneration && (
+            <p className="generation-wait" role="status">
+              A geração está demorando. No primeiro acesso, o servidor pode levar cerca de um minuto para iniciar.
+            </p>
+          )}
 
           <Tabs
             tabs={[

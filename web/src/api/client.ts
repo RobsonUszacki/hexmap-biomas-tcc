@@ -6,7 +6,7 @@ import type {
 import { applyChangedCells } from "../domain/hexmap";
 import type { RiverJSON } from "../domain/rivers";
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "http://localhost:8080";
+const API_BASE = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? "http://localhost:8080" : "");
 
 /** `message` is the technical one-liner; the user-facing text comes from
  * apiErrorMessage.ts. */

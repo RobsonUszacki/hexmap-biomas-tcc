@@ -420,6 +420,11 @@ button {
   color: var(--accent);
 }
 
+.generation-wait {
+  margin: 0.5rem 0;
+  font-size: 0.875rem;
+}
+
 .pending-badge {
   margin-left: 8px;
   font-weight: 400;

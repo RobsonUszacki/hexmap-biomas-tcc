@@ -9,9 +9,11 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"os/exec"
 	"runtime"
 	"sync"
+	"time"
 
 	"hexbiomes/internal/hexmap"
 	"hexbiomes/internal/procgen"
@@ -289,11 +291,28 @@ func withCORS(next http.Handler) http.Handler {
 var webPage http.Handler
 
 func main() {
-	mux := http.NewServeMux()
-	mux.HandleFunc("POST /projects/generate", handleGenerateProject)
-	mux.HandleFunc("POST /projects/expand", handleExpandProject)
+	port := os.Getenv("PORT")
+	address := "127.0.0.1:8080"
+	if port != "" {
+		address = net.JoinHostPort("0.0.0.0", port)
+	}
 
-	listener, err := net.Listen("tcp", ":8080")
+	mux := http.NewServeMux()
+	generate := http.HandlerFunc(handleGenerateProject)
+	expand := http.HandlerFunc(handleExpandProject)
+	if port != "" {
+		// Bound expensive work on the hosted instance while keeping health checks responsive.
+		slots := make(chan struct{}, 2)
+		generate = limitMapRequests(slots, generate)
+		expand = limitMapRequests(slots, expand)
+	}
+	mux.HandleFunc("POST /projects/generate", generate)
+	mux.HandleFunc("POST /projects/expand", expand)
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -302,9 +321,33 @@ func main() {
 		mux.Handle("GET /", webPage)
 		const url = "http://localhost:8080"
 		log.Printf("abra %s no navegador (feche esta janela para encerrar)", url)
-		if runtime.GOOS == "windows" {
+		if port == "" && runtime.GOOS == "windows" {
 			_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 		}
 	}
-	log.Fatal(http.Serve(listener, withCORS(http.MaxBytesHandler(mux, maxBodyBytes))))
+	handler := http.MaxBytesHandler(mux, maxBodyBytes)
+	if port == "" && webPage == nil {
+		handler = withCORS(handler)
+	}
+	server := &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      90 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	log.Fatal(server.Serve(listener))
+}
+
+func limitMapRequests(slots chan struct{}, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case slots <- struct{}{}:
+			defer func() { <-slots }()
+			next(w, r)
+		default:
+			w.Header().Set("Retry-After", "3")
+			http.Error(w, "Servidor ocupado. Tente novamente em alguns segundos.", http.StatusServiceUnavailable)
+		}
+	}
 }

@@ -7,7 +7,7 @@ authors:
     given-names: Robson Lopes
 repository-code: "https://github.com/RobsonUszacki/hexmap-biomas-tcc"
 license: Apache-2.0
-date-released: 2026-12-07
+date-released: 2026-12-08
 keywords:
   - procedural generation
   - hexagonal grid

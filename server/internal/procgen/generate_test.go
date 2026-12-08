@@ -1,6 +1,7 @@
 package procgen
 
 import (
+	"math"
 	"testing"
 
 	"hexbiomes/internal/hexmap"
@@ -80,6 +81,29 @@ func TestGenerateFitsPaintedCellsToTheirBiome(t *testing.T) {
 	}
 	if mountain.Biome != hexmap.BiomeMountain || lake.Biome != hexmap.BiomeWater {
 		t.Errorf("painted biomes changed: %v, %v", mountain.Biome, lake.Biome)
+	}
+}
+
+// The couplings see a painted cell moved toward its biome by the
+// integration: unchanged at 0, fully fitted at 1, halfway at 0.5.
+func TestBlendPaintedFieldsFollowsTheIntegration(t *testing.T) {
+	params, _ := AppParams(7, DefaultTemperature)
+	for _, w := range []float64{0, 0.5, 1} {
+		grid := hexmap.NewRectangularGrid(hexmap.OrientationFlatTop, 6, 4)
+		GenerateFields(grid, grid.SelectAll(), params)
+		cell := grid.All()[9]
+		cell.Biome, cell.Origin, cell.Preserved = hexmap.BiomeMountain, hexmap.OriginManual, true
+		before := cell.Elevation
+		fitted, _, _ := fitToBiome(cell, params.Rules, false)
+		params.PaintedInfluence = w
+		noiseOf := blendPaintedFields(grid, grid.SelectAll(), params)
+		if want := before + (fitted-before)*w; math.Abs(cell.Elevation-want) > 1e-12 {
+			t.Errorf("integration %v: elevation %v, want %v", w, cell.Elevation, want)
+		}
+		fitPaintedFields(noiseOf, params.Rules)
+		if cell.Elevation != fitted {
+			t.Errorf("integration %v: final elevation %v, want the fit of the noise %v", w, cell.Elevation, fitted)
+		}
 	}
 }
 

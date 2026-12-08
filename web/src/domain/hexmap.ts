@@ -175,7 +175,7 @@ export interface ProjectJSON {
   rivers?: RiverJSON[];
 }
 
-function offsetToAxial(
+export function offsetToAxial(
   orientation: Orientation,
   col: number,
   row: number,
@@ -259,6 +259,27 @@ export function splitByRectangle(cells: CellJSON[], rectangle: CellJSON[]): { ke
   for (const cell of cells) (inside.has(coordKey(cell)) ? kept : hidden).push(cell);
   const filled = new Set(kept.map(coordKey));
   return { kept: [...kept, ...rectangle.filter((c) => !filled.has(coordKey(c)))], hidden };
+}
+
+/** Cuts `margins` hexagons off each side of the rectangle at `origin`. The
+ * cells are renumbered from the new corner and the origin moves with it, so
+ * every cell keeps its place in the noise; the cut cells are `hidden`. */
+export function cutRectangle(
+  cells: CellJSON[],
+  origin: AxialCoord,
+  width: number,
+  height: number,
+  margins: { left: number; top: number; right: number; bottom: number },
+  orientation: Orientation,
+): { kept: CellJSON[]; hidden: CellJSON[]; origin: AxialCoord; shift: AxialCoord } {
+  const corner = axialToOffset(origin, orientation);
+  const newOrigin = offsetToAxial(orientation, corner.col + margins.left, corner.row + margins.top);
+  const shift = { q: origin.q - newOrigin.q, r: origin.r - newOrigin.r };
+  const { kept, hidden } = splitByRectangle(
+    translateCells(cells, shift),
+    blankRectangularCells(width - margins.left - margins.right, height - margins.top - margins.bottom, orientation, newOrigin),
+  );
+  return { kept, hidden, origin: newOrigin, shift };
 }
 
 /** Same array when d is zero, so memoized views keep their identity. */

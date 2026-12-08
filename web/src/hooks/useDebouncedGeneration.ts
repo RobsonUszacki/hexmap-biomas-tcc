@@ -26,7 +26,8 @@ interface UseDebouncedGenerationResult {
   /** The override lets a caller use state set in the same tick. */
   runNow: (overrideBuildRequest?: () => GenerateRequest) => void;
   /** For a change with nothing to regenerate. Also drops the request in
-   * flight, computed from the state being replaced. */
+   * flight, computed from the state being replaced; a change still waiting
+   * to be generated is then generated on the new state instead. */
   skipNextRun: () => void;
 }
 
@@ -49,12 +50,15 @@ export function useDebouncedGeneration({
   // run that causes is skipped; otherwise every response would regenerate
   // forever.
   const skipNextRunRef = useRef(false);
+  // True from the moment a run is scheduled until its response lands.
+  const busyRef = useRef(false);
 
   const fire = (overrideBuildRequest?: () => GenerateRequest) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const myId = ++requestIdRef.current;
+    busyRef.current = true;
     setPending(true);
 
     const { project, selection } = (overrideBuildRequest ?? buildRequestRef.current)();
@@ -70,7 +74,9 @@ export function useDebouncedGeneration({
         onError(e);
       })
       .finally(() => {
-        if (requestIdRef.current === myId) setPending(false);
+        if (requestIdRef.current !== myId) return;
+        busyRef.current = false;
+        setPending(false);
       });
   };
 
@@ -92,6 +98,7 @@ export function useDebouncedGeneration({
       heldChangeRef.current = true;
       return;
     }
+    busyRef.current = true;
     const timer = setTimeout(() => fire(), DEBOUNCE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,6 +107,7 @@ export function useDebouncedGeneration({
   useEffect(() => {
     if (hold || !heldChangeRef.current) return;
     heldChangeRef.current = false;
+    busyRef.current = true;
     const timer = setTimeout(() => fire(), DEBOUNCE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,7 +121,7 @@ export function useDebouncedGeneration({
     abortRef.current?.abort();
     requestIdRef.current++;
     setPending(false);
-    skipNextRunRef.current = true;
+    if (!busyRef.current) skipNextRunRef.current = true;
   };
 
   return { pending, runNow: fire, skipNextRun };

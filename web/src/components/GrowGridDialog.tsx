@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { GrowMargins } from "../api/client";
 import { Orientation } from "../domain/hexmap";
-import { MAX_GRID_SIZE } from "./ControlsPanel";
+import { MAX_GRID_SIZE, MIN_GRID_SIZE } from "./ControlsPanel";
 
 interface GrowGridDialogProps {
-  /** The edited axis: its growth starts on the right or at the bottom. */
+  /** Shrinking chooses where the hexagons leave, as growing chooses where
+   * they come in. */
+  mode: "grow" | "shrink";
+  /** The edited axis: the change starts on the right or at the bottom. */
   axis: "width" | "height";
   amount: number;
   width: number;
@@ -19,7 +22,7 @@ type Side = keyof GrowMargins;
 const SQRT3 = Math.sqrt(3);
 
 const SIDE_LABELS: Record<Side, string> = { left: "à esquerda", right: "à direita", top: "em cima", bottom: "embaixo" };
-/** Each arrow points where the edge moves: outward adds, inward removes. */
+/** Each arrow points where the edge moves: outward grows, inward shrinks. */
 const ARROWS: Record<Side, [add: string, remove: string]> = {
   left: ["◀", "▶"],
   right: ["▶", "◀"],
@@ -29,7 +32,8 @@ const ARROWS: Record<Side, [add: string, remove: string]> = {
 
 /** Adds hexagons on any of the four sides, each set on its own. A native
  * modal <dialog>: Esc cancels. */
-export function GrowGridDialog({ axis, amount, width, height, orientation, onConfirm, onCancel }: GrowGridDialogProps) {
+export function GrowGridDialog({ mode, axis, amount, width, height, orientation, onConfirm, onCancel }: GrowGridDialogProps) {
+  const shrink = mode === "shrink";
   const ref = useRef<HTMLDialogElement>(null);
   const editedRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -46,19 +50,21 @@ export function GrowGridDialog({ axis, amount, width, height, orientation, onCon
     right: axis === "width" ? amount : 0,
     bottom: axis === "height" ? amount : 0,
   });
-  const newWidth = width + margins.left + margins.right;
-  const newHeight = height + margins.top + margins.bottom;
+  const sign = shrink ? -1 : 1;
+  const newWidth = width + sign * (margins.left + margins.right);
+  const newHeight = height + sign * (margins.top + margins.bottom);
 
   const setSide = (side: Side, v: number) =>
     setMargins((m) => {
       const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" }[side] as Side;
       const base = side === "left" || side === "right" ? width : height;
-      const max = MAX_GRID_SIZE - base - m[opposite];
+      const max = shrink ? base - MIN_GRID_SIZE - m[opposite] : MAX_GRID_SIZE - base - m[opposite];
       return { ...m, [side]: Math.min(max, Math.max(0, Math.round(v) || 0)) };
     });
 
   const stepper = (side: Side) => {
-    const [add, remove] = ARROWS[side];
+    const [outward, inward] = ARROWS[side];
+    const [add, remove] = shrink ? [inward, outward] : [outward, inward];
     const addBtn = (
       <button type="button" className="grow-arrow" aria-label={`Mais um ${SIDE_LABELS[side]}`} title={`Mais um ${SIDE_LABELS[side]}`} onClick={() => setSide(side, margins[side] + 1)}>
         {add}
@@ -78,7 +84,7 @@ export function GrowGridDialog({ axis, amount, width, height, orientation, onCon
           type="number"
           min={0}
           value={margins[side]}
-          aria-label={`Hexágonos novos ${SIDE_LABELS[side]}`}
+          aria-label={`Hexágonos ${shrink ? "removidos" : "novos"} ${SIDE_LABELS[side]}`}
           onChange={(e) => setSide(side, Number(e.target.value))}
         />
         {side === "left" ? removeBtn : addBtn}
@@ -86,30 +92,30 @@ export function GrowGridDialog({ axis, amount, width, height, orientation, onCon
     );
   };
 
-  const grows = newWidth !== width || newHeight !== height;
+  const changes = newWidth !== width || newHeight !== height;
   return (
     <dialog ref={ref} className="vtt-dialog grow-dialog" onClose={onCancel} aria-labelledby="grow-dialog-title">
-      <h2 id="grow-dialog-title">Aumentar o mapa</h2>
+      <h2 id="grow-dialog-title">{shrink ? "Diminuir o mapa" : "Aumentar o mapa"}</h2>
       <p className="grow-dialog-size">
         {width} × {height} → <strong>{newWidth} × {newHeight}</strong> hexágonos
       </p>
       <div className="grow-dialog-layout">
         {stepper("top")}
         {stepper("left")}
-        <GrowSketch width={width} height={height} margins={margins} orientation={orientation} />
+        <GrowSketch width={width} height={height} margins={margins} orientation={orientation} shrink={shrink} />
         {stepper("right")}
         {stepper("bottom")}
       </div>
       <p className="grow-dialog-legend">
-        <HexSwatch orientation={orientation} className="grow-hex-old" /> mapa atual
-        <HexSwatch orientation={orientation} className="grow-hex-new" /> hexágonos novos
+        <HexSwatch orientation={orientation} className="grow-hex-old" /> {shrink ? "mapa que fica" : "mapa atual"}
+        <HexSwatch orientation={orientation} className="grow-hex-new" /> {shrink ? "hexágonos removidos" : "hexágonos novos"}
       </p>
       <div className="grow-dialog-actions">
         <button type="button" className="btn" onClick={() => ref.current?.close()}>
           Cancelar
         </button>
-        <button type="button" className="btn btn-primary" disabled={!grows} onClick={() => onConfirm(margins)}>
-          Aumentar
+        <button type="button" className="btn btn-primary" disabled={!changes} onClick={() => onConfirm(margins)}>
+          {shrink ? "Diminuir" : "Aumentar"}
         </button>
       </div>
     </dialog>
@@ -133,13 +139,15 @@ function HexSwatch({ orientation, className }: { orientation: Orientation; class
   );
 }
 
-/** Filled hexagons where the map is, empty ones where the new cells go, one
- * per cell. Two paths instead of a polygon each: a 150 by 150 map is 22 500
- * hexagons, redrawn at every step. */
-function GrowSketch({ width, height, margins, orientation }: { width: number; height: number; margins: GrowMargins; orientation: Orientation }) {
-  const { left, top } = margins;
-  const cols = left + width + margins.right;
-  const rows = top + height + margins.bottom;
+/** Filled hexagons where the map is (or stays), empty ones where the new
+ * cells go (or the cut ones were), one per cell. Two paths instead of a
+ * polygon each: a 150 by 150 map is 22 500 hexagons, redrawn at every step. */
+function GrowSketch({ width, height, margins, orientation, shrink }: { width: number; height: number; margins: GrowMargins; orientation: Orientation; shrink: boolean }) {
+  // Shrinking draws the current map, with the cut margins inside it.
+  const left = shrink ? 0 : margins.left;
+  const top = shrink ? 0 : margins.top;
+  const cols = shrink ? width : left + width + margins.right;
+  const rows = shrink ? height : top + height + margins.bottom;
 
   const size = 10;
   const pointy = orientation === Orientation.PointyTop;
@@ -153,7 +161,9 @@ function GrowSketch({ width, height, margins, orientation }: { width: number; he
       const odd = pointy ? (row - top) & 1 : (col - left) & 1;
       const x = pointy ? SQRT3 * size * (col + (odd ? 0.5 : 0)) : 1.5 * size * col;
       const y = pointy ? 1.5 * size * row : SQRT3 * size * (row + (odd ? 0.5 : 0));
-      const old = col >= left && col < left + width && row >= top && row < top + height;
+      const old = shrink
+        ? col >= margins.left && col < width - margins.right && row >= margins.top && row < height - margins.bottom
+        : col >= left && col < left + width && row >= top && row < top + height;
       (old ? oldPath : newPath).push(
         "M" + corners.map(([cx, cy]) => `${(x + cx).toFixed(1)},${(y + cy).toFixed(1)}`).join("L") + "Z",
       );
@@ -165,7 +175,7 @@ function GrowSketch({ width, height, margins, orientation }: { width: number; he
   const y0 = pointy ? -size : -SQRT3 * size / 2;
   return (
     <figure className="grow-sketch">
-      <svg viewBox={`${x0} ${y0} ${w} ${h}`} role="img" aria-label="Esquema do mapa aumentado">
+      <svg viewBox={`${x0} ${y0} ${w} ${h}`} role="img" aria-label={shrink ? "Esquema do mapa diminuído" : "Esquema do mapa aumentado"}>
         <path className="grow-hex-old" d={oldPath.join("")} />
         <path className="grow-hex-new" d={newPath.join("")} />
       </svg>

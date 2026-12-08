@@ -14,6 +14,7 @@ import {
   blankRectangularCells,
   coordKey,
   NO_ORIGIN,
+  cutRectangle,
   shiftByOffset,
   splitByRectangle,
   translateCells,
@@ -269,17 +270,36 @@ export default function App() {
     setFrame(null);
   };
 
-  const shrinkGrid = (newWidth: number, newHeight: number) => {
+  // Mirrors growGrid: cutting the left or the top moves the corner, so the
+  // cells are renumbered from it and the noise origin follows, keeping every
+  // cell where it was in the noise.
+  const shrinkGrid = (margins: GrowMargins) => {
     gridChangeRef.current++;
-    const targetKeys = new Set(
-      blankRectangularCells(newWidth, newHeight, orientation, noiseOrigin).map(coordKey),
-    );
-    const kept: CellJSON[] = [];
-    const nowHidden: CellJSON[] = [];
-    for (const cell of cells) {
-      (targetKeys.has(coordKey(cell)) ? kept : nowHidden).push(cell);
+    const newWidth = width - margins.left - margins.right;
+    const newHeight = height - margins.top - margins.bottom;
+    const all = [...cells, ...hiddenCells];
+    if (frame === null) {
+      const { kept, hidden } = splitByRectangle(
+        shiftByOffset(all, -margins.left, -margins.top, orientation),
+        blankRectangularCells(newWidth, newHeight, orientation),
+      );
+      setGridState((prev) => ({ ...prev, cells: kept, hidden, noiseOrigin: NO_ORIGIN, width: newWidth, height: newHeight }));
+      setSelection(new Set());
+      return;
     }
-    setGridState((prev) => ({ ...prev, cells: kept, hidden: [...prev.hidden, ...nowHidden], width: newWidth, height: newHeight }));
+    const { kept, hidden, origin, shift } = cutRectangle(all, noiseOrigin, width, height, margins, orientation);
+    if (shift.q !== 0 || shift.r !== 0) setSelection(new Set());
+    // Cutting generates nothing: the cut must not start the automatic regeneration.
+    if (hasGenerated) skipNextRun();
+    setGridState((prev) => ({
+      ...prev,
+      cells: kept,
+      hidden,
+      noiseOrigin: origin,
+      width: newWidth,
+      height: newHeight,
+      rivers: translateRivers(prev.rivers, shift),
+    }));
   };
 
   // Sends hidden cells too: the backend never touches an existing cell.
@@ -337,22 +357,14 @@ export default function App() {
     }
   };
 
-  // Growing asks where the new hexagons go; shrinking cuts the right and
-  // the bottom, keeping what it hides.
-  const [growRequest, setGrowRequest] = useState<{ axis: "width" | "height"; amount: number } | null>(null);
+  // Growing asks where the new hexagons go, and shrinking where they leave;
+  // a shrink keeps what it hides.
+  const [growRequest, setGrowRequest] = useState<{ mode: "grow" | "shrink"; axis: "width" | "height"; amount: number } | null>(null);
   const handleWidthChange = (v: number) => {
-    if (v > width) {
-      setGrowRequest({ axis: "width", amount: v - width });
-      return;
-    }
-    shrinkGrid(v, height);
+    if (v !== width) setGrowRequest({ mode: v > width ? "grow" : "shrink", axis: "width", amount: Math.abs(v - width) });
   };
   const handleHeightChange = (v: number) => {
-    if (v > height) {
-      setGrowRequest({ axis: "height", amount: v - height });
-      return;
-    }
-    shrinkGrid(width, v);
+    if (v !== height) setGrowRequest({ mode: v > height ? "grow" : "shrink", axis: "height", amount: Math.abs(v - height) });
   };
 
   // The seed is a parameter because "Gerar" may roll one in the same call.
@@ -1028,8 +1040,10 @@ export default function App() {
             orientation={orientation}
             onCancel={() => setGrowRequest(null)}
             onConfirm={(margins) => {
+              const { mode } = growRequest;
               setGrowRequest(null);
-              void growGrid(margins);
+              if (mode === "shrink") shrinkGrid(margins);
+              else void growGrid(margins);
             }}
           />
         )}

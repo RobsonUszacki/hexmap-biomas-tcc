@@ -82,9 +82,9 @@ O pipeline (`procgen.Generate`, em `server/internal/procgen/generate.go`) roda s
 
 1. **Semente.** Se a semente gera um mapa em que um só bioma cobre mais de 70% da grade, outra é sorteada (`VariedSeed`), porque áreas reais com um só bioma são raras.
 2. **Campos ambientais.** Altitude, temperatura e umidade vêm de ruído de Perlin melhorado em várias oitavas (fBm) e de ruído de Worley, amostrados na posição de cada célula e por isso estáveis entre gerações.
-3. **Influência das células pintadas.** Uma célula pintada puxa os campos das vizinhas para valores compatíveis com o seu bioma, num raio definido pela integração.
+3. **Influência das células pintadas.** Uma célula pintada se aproxima das faixas do seu bioma, na medida da integração, e puxa os campos das vizinhas para valores compatíveis, num raio também definido pela integração.
 4. **Latitude e efeito orográfico.** Uma faixa norte–sul ordena a temperatura, e a altitude e a costa a corrigem (a temperatura cai com a altitude), com pesos calibrados contra os dados reais.
-5. **Continuidade de fronteira.** Numa regeneração parcial, os campos da área nova são aproximados dos campos das células do entorno, para que a borda não fique visível.
+5. **Encaixe da pintada e continuidade de fronteira.** As células pintadas são encaixadas por inteiro nas faixas do seu bioma e, numa regeneração parcial, os campos da área nova são aproximados dos campos das células do entorno, para que a borda não fique visível.
 6. **Classificação em biomas.** Faixas de altitude, temperatura e umidade definem o bioma de cada célula; a Montanha fria vira Pico Nevado.
 7. **Restrições de vizinhança.** Pares de biomas proibidos lado a lado são corrigidos por reclassificação iterativa, e o resultado é validado. As células de biomas desligados passam aos biomas permitidos em volta, e as regiões contíguas de mesmo bioma são numeradas.
 8. **Rios.** Traçados por cima do mapa pronto: cada célula escoa para a vizinha mais baixa, os cursos se juntam e terminam na Água ou na borda, e um rio começa onde a área drenada atinge o limite dado pela quantidade de rios. Os rios não alteram nenhum hexágono.

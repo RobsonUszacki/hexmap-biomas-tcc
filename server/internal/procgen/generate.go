@@ -20,18 +20,38 @@ func GenerateFields(grid *hexmap.Grid, sel hexmap.Selection, params Params) {
 	}
 }
 
+// paintedNoise is the noise a painted cell had before it was moved toward
+// its biome, so the final fit starts from it and not from the blend.
+type paintedNoise map[*hexmap.Cell][3]float64
+
+// blendPaintedFields moves each painted cell in sel toward its biome's
+// ranges by the integration before the couplings, so a painted mountain
+// cools and dries its neighbours only as much as the integration asks; at 0
+// they keep the fields they would have unpainted.
+func blendPaintedFields(grid *hexmap.Grid, sel hexmap.Selection, params Params) paintedNoise {
+	noiseOf := paintedNoise{}
+	w := clamp01(params.PaintedInfluence)
+	for _, cell := range grid.Selected(sel) {
+		if !isPainted(cell) {
+			continue
+		}
+		noiseOf[cell] = [3]float64{cell.Elevation, cell.Temperature, cell.Humidity}
+		e, t, h := fitToBiome(cell, params.Rules, false)
+		cell.Elevation += (e - cell.Elevation) * w
+		cell.Temperature += (t - cell.Temperature) * w
+		cell.Humidity += (h - cell.Humidity) * w
+	}
+	return noiseOf
+}
+
 // fitPaintedFields moves the noise of each painted cell in sel into its
 // biome's ranges, so the rivers, the 3D view and the hover read a painted
-// mountain as high; the noise still varies it within the range. It runs
-// after the couplings: only the integration lets a painted cell change its
-// neighbours, so at 0 they keep the fields they would have unpainted.
-// Painted cells outside sel keep their fields, as every cell outside sel
-// does.
-func fitPaintedFields(grid *hexmap.Grid, sel hexmap.Selection, rules classify.Rules) {
-	for _, cell := range grid.Selected(sel) {
-		if isPainted(cell) {
-			cell.Elevation, cell.Temperature, cell.Humidity = fitToBiome(cell, rules, false)
-		}
+// mountain as high; the noise still varies it within the range. Painted
+// cells outside sel keep their fields, as every cell outside sel does.
+func fitPaintedFields(noiseOf paintedNoise, rules classify.Rules) {
+	for cell, v := range noiseOf {
+		cell.Elevation, cell.Temperature, cell.Humidity = v[0], v[1], v[2]
+		cell.Elevation, cell.Temperature, cell.Humidity = fitToBiome(cell, rules, false)
 	}
 }
 
@@ -261,15 +281,18 @@ func clamp01(v float64) float64 {
 // not preserved) are written; the others act as fixed neighbours.
 func Generate(grid *hexmap.Grid, sel hexmap.Selection, params Params) error {
 	GenerateFields(grid, sel, params)
+	noiseOf := blendPaintedFields(grid, sel, params)
 	applyPaintedInfluence(grid, sel, params)
 	// Before the orographic coupling: lapse rate and coast correct the
 	// temperature a place already has.
 	applyLatitudeGradient(grid, sel, params)
 	// After the painted influence, so the coupling bends what the paint asked.
 	applyOrographicEffect(grid, sel, params)
+	// Before the continuity, so the border pulls toward the fields a painted
+	// cell keeps, not toward its blend.
+	fitPaintedFields(noiseOf, params.Rules)
 	// After the coupling: the border's stored fields are already coupled.
 	applyBoundaryContinuity(grid, sel, params)
-	fitPaintedFields(grid, sel, params.Rules)
 	classifyAvailable(grid, sel, params)
 	if err := runRefinementAndValidate(grid, sel, params); err != nil {
 		return err

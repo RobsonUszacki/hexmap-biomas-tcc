@@ -2,6 +2,8 @@
 
 Ferramenta web que gera e regenera parcialmente mapas hexagonais de biomas para a preparação de cenários de RPG de mesa. Este repositório tem o código-fonte, o executável e a monografia do Trabalho de Conclusão de Curso.
 
+**[Abrir o gerador no navegador](https://hexmap.robsonuszacki.dev/)**
+
 | | |
 |---|---|
 | **Autor** | Robson Lopes Uszacki |

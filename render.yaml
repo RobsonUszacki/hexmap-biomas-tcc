@@ -6,3 +6,5 @@ services:
     region: virginia
     healthCheckPath: /healthz
     autoDeployTrigger: off
+    domains:
+      - hexmap.robsonuszacki.dev

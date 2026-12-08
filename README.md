@@ -4,6 +4,8 @@ Ferramenta web que gera e regenera parcialmente mapas hexagonais de biomas para 
 
 **[Abrir o gerador no navegador](https://hexmap.robsonuszacki.dev/)**
 
+![Mapa gerado na aplicação, com costa, florestas, rios e montanhas nevadas ao lado dos controles de geração.](docs/images/mapa-hexagonal-de-biomas.webp)
+
 | | |
 |---|---|
 | **Autor** | Robson Lopes Uszacki |

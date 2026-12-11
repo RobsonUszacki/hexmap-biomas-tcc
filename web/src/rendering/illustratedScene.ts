@@ -265,8 +265,11 @@ export function buildIllustratedScene(cells: CellJSON[], orientation: Orientatio
   }
   // The forest may go on past the map: on the frame it is joined to nothing,
   // so no margin of open ground shows there.
+  // Only on a finished map: with empty cells (painted before generating) the
+  // forest ends where the empty cells begin, and keeps its trees there.
+  const finished = cells.every((c) => c.biome !== Biome.None);
   for (const chain of edgeGraph.chains.values()) {
-    if (chain.regionB !== null || !isForest(regionsById.get(chain.regionA))) continue;
+    if (!finished || chain.regionB !== null || !isForest(regionsById.get(chain.regionA))) continue;
     const keys = joinedKeys.get(chain.regionA) ?? new Set<string>();
     for (const p of displacedChains.get(chain.id) ?? []) keys.add(`${p.x},${p.y}`);
     joinedKeys.set(chain.regionA, keys);

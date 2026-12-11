@@ -24,6 +24,8 @@ export interface IllustratedExportOptions {
   rivers: RiverJSON[];
   /** Drawn over the map when set. */
   grid?: GridStyle | null;
+  /** Nothing generated yet: the empty cells show as the map's gray. */
+  emptyBackground?: boolean;
 }
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -71,6 +73,7 @@ function drawIllustratedExport(
     colorByBiome,
     rivers: sceneRivers(options, scene, colorByBiome.get(Biome.Water) ?? "#4a9eef"),
     grid: sceneGrid(options, scene),
+    background: options.emptyBackground ? colorByBiome.get(Biome.None) : undefined,
   });
 }
 

@@ -239,6 +239,8 @@ export default function App() {
   // the noise's coordinates, growing left or up leaves them as they were.
   const noiseCells = useMemo(() => translateCells(cells, noiseOrigin), [cells, noiseOrigin]);
   const [hasGenerated, setHasGenerated] = useState(false);
+  // Before the first generation: the cells the illustrated map has drawn so far.
+  const [illustratedCells, setIllustratedCells] = useState<CellJSON[]>(NO_CELLS);
   const noiseRivers = useMemo(() => translateRivers(rivers, noiseOrigin), [rivers, noiseOrigin]);
   const [frame, setFrame] = useState<{ width: number; height: number } | null>(null);
 
@@ -453,9 +455,8 @@ export default function App() {
     }
   };
 
-  const illustratedExport = { cells: noiseCells, orientation, worldSeed: mapSeed, rivers: noiseRivers, grid };
-  // Before the first generation the screen shows the flat cells, so that is what is saved.
-  const exportIllustrated = illustratedStyle && hasGenerated;
+  const illustratedExport = { cells: noiseCells, orientation, worldSeed: mapSeed, rivers: noiseRivers, grid, emptyBackground: !hasGenerated };
+  const exportIllustrated = illustratedStyle;
   const handleExportSVG = () => {
     if (exportIllustrated) {
       downloadBlob(renderIllustratedSVG(illustratedExport), "mapa-hexagonal.svg", "image/svg+xml");
@@ -997,15 +998,17 @@ export default function App() {
         >
           <div className="map-stack" style={{ zoom: mapViewport.zoom }}>
             <IllustratedMapCanvas
-              cells={noiseDrawnCells}
+              cells={hasGenerated ? noiseDrawnCells : cells}
               orientation={orientation}
               worldSeed={mapSeed}
-              active={mapView === "2d" && illustratedStyle && hasGenerated}
+              active={mapView === "2d" && illustratedStyle}
+              emptyBackground={!hasGenerated}
+              onDrawn={hasGenerated ? undefined : setIllustratedCells}
               zoom={mapViewport.zoom}
             />
             <HexGrid
               cells={cells}
-              drawnCells={hasGenerated ? drawnCells : NO_CELLS}
+              drawnCells={hasGenerated ? drawnCells : illustratedCells}
               onStrokeChange={setStroking}
               orientation={orientation}
               onCellClick={handleCellClick}

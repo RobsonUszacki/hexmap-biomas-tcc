@@ -5,6 +5,6 @@ services:
     plan: free
     region: virginia
     healthCheckPath: /healthz
-    autoDeployTrigger: off
+    autoDeployTrigger: commit
     domains:
       - hexmap.robsonuszacki.dev

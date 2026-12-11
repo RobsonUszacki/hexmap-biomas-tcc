@@ -17,6 +17,7 @@ import type { RiverJSON } from "../domain/rivers";
 import { polygonPath, riverBankOutlines, riverPaths as buildRiverPaths } from "../domain/rivers";
 import { canvasScale } from "../rendering/drawingContext";
 import { INK_COLOR } from "../rendering/renderers/coast";
+import { drawHexGrid, hexEdges, type GridStyle, type Segment } from "../rendering/hexGrid";
 import { useColorScheme } from "../hooks/useColorScheme";
 import { BiomeIcon } from "./BiomeIcon";
 
@@ -47,6 +48,8 @@ interface HexGridProps {
   /** The cells IllustratedMapCanvas shows: in the illustrated style, a cell
    * that is not the same object (painted since) is drawn flat over it. */
   drawnCells: CellJSON[];
+  /** Illustrated style only: a grid over the whole map, null for none. */
+  grid: GridStyle | null;
   /** True from a press on a cell until the button is released. */
   onStrokeChange: (active: boolean) => void;
   /** The scale the map is shown at. */
@@ -129,11 +132,12 @@ interface FlatCellsOptions {
   /** Rasterized at the canvas's scale; null until loaded. */
   icons: Map<Biome, HTMLCanvasElement> | null;
   resolveColor: (color: string) => string;
+  grid: { edges: Segment[]; style: GridStyle } | null;
 }
 
 /** Grouped by opacity and biome, so the canvas state changes rarely. */
 function drawFlatCells(ctx: CanvasRenderingContext2D, options: FlatCellsOptions): void {
-  const { cells, geometryByKey, drawnByKey, selection, processingArea, icons, resolveColor } = options;
+  const { cells, geometryByKey, drawnByKey, selection, processingArea, icons, resolveColor, grid } = options;
   const isIllustrated = drawnByKey !== null;
   const groups = new Map<number, Map<Biome, Point[][]>>();
   const iconsToDraw: { biome: Biome; center: Point; opacity: number }[] = [];
@@ -170,6 +174,8 @@ function drawFlatCells(ctx: CanvasRenderingContext2D, options: FlatCellsOptions)
       }
     }
   }
+  ctx.globalAlpha = 1;
+  if (grid) drawHexGrid(ctx, grid.edges, grid.style);
   if (icons) {
     for (const { biome, center, opacity } of iconsToDraw) {
       ctx.globalAlpha = opacity;
@@ -264,6 +270,7 @@ export const HexGrid = memo(function HexGrid({
   processingArea,
   visualStyle,
   drawnCells,
+  grid,
   onStrokeChange,
   zoom,
 }: HexGridProps) {
@@ -366,6 +373,10 @@ export const HexGrid = memo(function HexGrid({
     () => (isIllustrated ? new Map(drawnCells.map((cell) => [coordKey(cell), cell])) : null),
     [isIllustrated, drawnCells],
   );
+  const gridEdges = useMemo(
+    () => (grid ? hexEdges([...geometryByKey.values()].map((g) => g.corners)) : null),
+    [grid !== null, geometryByKey],
+  );
   const riverBanks = useMemo(
     () => (isIllustrated ? riverBankOutlines(riverPaths, cells, centersByKey, HEX_SIZE).map(polygonPath) : []),
     [isIllustrated, cells, centersByKey, riverPaths],
@@ -440,9 +451,10 @@ export const HexGrid = memo(function HexGrid({
       processingArea,
       icons: scaledIcons,
       resolveColor: cssColorResolver(),
+      grid: grid && gridEdges ? { edges: gridEdges, style: grid } : null,
     });
     ctx.restore();
-  }, [cells, geometryByKey, mapClip, width, height, scale, drawnByKey, selection, processingArea, scaledIcons, colorScheme]);
+  }, [cells, geometryByKey, mapClip, width, height, scale, drawnByKey, selection, processingArea, scaledIcons, colorScheme, grid, gridEdges]);
 
   const hoveredCell = hoveredKey === null ? undefined : cellsByKey.get(hoveredKey);
   const hovered = hoveredCell && drawnFlat(hoveredCell, drawnByKey) ? hoveredCell : undefined;

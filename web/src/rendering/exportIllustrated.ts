@@ -4,10 +4,11 @@ import type { CellJSON, Orientation } from "../domain/hexmap";
 import { Biome } from "../domain/hexmap";
 import { exportPixelRatio } from "../domain/export";
 import { coordKey } from "../domain/hexmap";
-import { axialToPixel } from "../domain/layout";
+import { axialToPixel, hexCorners } from "../domain/layout";
 import { riverBankOutlines, riverOutline, riverPaths, type RiverJSON } from "../domain/rivers";
 import { drawIllustratedMap, type SceneRiver } from "./drawIllustratedMap";
 import { SvgContext } from "./svgContext";
+import { hexEdges, type GridStyle } from "./hexGrid";
 import {
   ILLUSTRATED_HEX_SIZE,
   buildIllustratedScene,
@@ -21,6 +22,8 @@ export interface IllustratedExportOptions {
   orientation: Orientation;
   worldSeed: number;
   rivers: RiverJSON[];
+  /** Drawn over the map when set. */
+  grid?: GridStyle | null;
 }
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -42,6 +45,16 @@ function sceneRivers(
   return paths.map((river, i) => ({ water: riverOutline(river.points, river.widths, 0), bank: banks[i], color }));
 }
 
+function sceneGrid({ cells, orientation, grid }: IllustratedExportOptions, scene: IllustratedScene) {
+  if (!grid) return undefined;
+  const { offsetX, offsetY } = scene.viewport;
+  const hexagons = cells.map((cell) => {
+    const c = axialToPixel(cell, ILLUSTRATED_HEX_SIZE, orientation);
+    return hexCorners({ x: c.x + offsetX, y: c.y + offsetY }, ILLUSTRATED_HEX_SIZE, orientation);
+  });
+  return { edges: hexEdges(hexagons), style: grid };
+}
+
 function drawIllustratedExport(
   ctx: DrawingContext,
   options: IllustratedExportOptions,
@@ -57,6 +70,7 @@ function drawIllustratedExport(
     clip,
     colorByBiome,
     rivers: sceneRivers(options, scene, colorByBiome.get(Biome.Water) ?? "#4a9eef"),
+    grid: sceneGrid(options, scene),
   });
 }
 
@@ -96,6 +110,8 @@ export function renderIllustratedVttPNG(
   options: IllustratedExportOptions,
   layout: { gridSize: number; width: number; height: number },
 ): Promise<Blob> {
+  // The VTT draws its own grid over the image, so it carries none.
+  options = { ...options, grid: null };
   const scene = buildIllustratedScene(options.cells, options.orientation, options.worldSeed);
   if (!scene.clip) return Promise.reject(new Error("O mapa está vazio."));
   const clip = scene.clip;

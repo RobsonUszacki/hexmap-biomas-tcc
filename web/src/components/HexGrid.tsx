@@ -241,7 +241,7 @@ function HoveredCell({ cell, corners, center, opacity, isIllustrated }: HoveredC
         strokeWidth={GRID_LINE_WIDTH}
         className="hex-cell-hover"
       />
-      {!isIllustrated && cell.biome !== Biome.None && (
+      {cell.biome !== Biome.None && (
         <use
           href={`#${iconId(cell.biome)}`}
           x={center.x - ICON_SIZE / 2}

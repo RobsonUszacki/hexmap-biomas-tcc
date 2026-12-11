@@ -5,7 +5,7 @@ import { Biome } from "../domain/hexmap";
 import { exportPixelRatio } from "../domain/export";
 import { coordKey } from "../domain/hexmap";
 import { axialToPixel, hexCorners } from "../domain/layout";
-import { riverBankOutlines, riverOutline, riverPaths, type RiverJSON } from "../domain/rivers";
+import { riverBankOutlines, riverMouths, riverOutline, riverPaths, type RiverJSON } from "../domain/rivers";
 import { drawIllustratedMap, type SceneRiver } from "./drawIllustratedMap";
 import { SvgContext } from "./svgContext";
 import { hexEdges, type GridStyle } from "./hexGrid";
@@ -28,7 +28,10 @@ export interface IllustratedExportOptions {
   emptyBackground?: boolean;
 }
 
-type Rect = { x: number; y: number; width: number; height: number };
+/** Samples past the mouth, about a quarter of a hex. */
+const MOUTH_OVERLAP = 2;
+
+type Rect ={ x: number; y: number; width: number; height: number };
 
 export function sceneRivers(
   { cells, orientation, rivers }: IllustratedExportOptions,
@@ -44,7 +47,14 @@ export function sceneRivers(
   );
   const paths = riverPaths(rivers, centersByKey, orientation, ILLUSTRATED_HEX_SIZE);
   const banks = riverBankOutlines(paths, cells, centersByKey, ILLUSTRATED_HEX_SIZE);
-  return paths.map((river, i) => ({ water: riverOutline(river.points, river.widths, 0), bank: banks[i], color }));
+  const mouths = riverMouths(paths, cells, centersByKey, ILLUSTRATED_HEX_SIZE);
+  return paths.map((river, i) => {
+    // Into the sea the water stops just past the coast, enough to open the
+    // coast's ink: running on to the cell's centre left a channel in the sea.
+    const last = river.points.length - 1;
+    const end = mouths[i] === last ? last : Math.min(last, mouths[i] + MOUTH_OVERLAP);
+    return { water: riverOutline(river.points, river.widths, 0, end), bank: banks[i], color };
+  });
 }
 
 function sceneGrid({ cells, orientation, grid }: IllustratedExportOptions, scene: IllustratedScene) {

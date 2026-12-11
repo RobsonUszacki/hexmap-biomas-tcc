@@ -203,14 +203,14 @@ export function bankEnd(river: RiverPath, endsInWater: boolean, hexSize: number)
   return i;
 }
 
-/** Each path's bank outline, open at the mouth of a river that ends in a
- * water cell. */
-export function riverBankOutlines(
+/** Where each path's mouth is: its last point, or the coast's for a river
+ * that ends in a water cell. */
+export function riverMouths(
   paths: RiverPath[],
   cells: CellJSON[],
   centersByKey: Map<string, Point>,
   hexSize: number,
-): Point[][] {
+): number[] {
   const waterCenters = new Set(
     cells.filter((cell) => cell.biome === Biome.Water).map((cell) => {
       const c = centersByKey.get(coordKey(cell))!;
@@ -219,9 +219,20 @@ export function riverBankOutlines(
   );
   return paths.map((river) => {
     const end = river.points[river.points.length - 1];
-    const mouth = bankEnd(river, waterCenters.has(`${end.x},${end.y}`), hexSize);
-    return riverOutline(river.points, river.widths, RIVER_BANK_WIDTH, mouth);
+    return bankEnd(river, waterCenters.has(`${end.x},${end.y}`), hexSize);
   });
+}
+
+/** Each path's bank outline, open at the mouth of a river that ends in a
+ * water cell. */
+export function riverBankOutlines(
+  paths: RiverPath[],
+  cells: CellJSON[],
+  centersByKey: Map<string, Point>,
+  hexSize: number,
+): Point[][] {
+  const mouths = riverMouths(paths, cells, centersByKey, hexSize);
+  return paths.map((river, i) => riverOutline(river.points, river.widths, RIVER_BANK_WIDTH, mouths[i]));
 }
 
 export function polygonPath(points: Point[]): string {

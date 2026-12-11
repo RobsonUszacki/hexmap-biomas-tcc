@@ -2,7 +2,7 @@
 // how the lines look.
 import type { CSSProperties } from "react";
 import { BIOME_COLORS, Biome, Orientation } from "../domain/hexmap";
-import { HEX_SIZE, cornersToPoints, hexCorners } from "../domain/layout";
+import { HEX_SIZE, hexCorners } from "../domain/layout";
 import { GRID_KINDS, hexEdges, type GridStyle } from "../rendering/hexGrid";
 
 interface GridSettingsProps {
@@ -45,18 +45,13 @@ function Slider({ label, value, shown, min, max, step, onChange }: SliderProps) 
 
 // A patch of hexagons at the map's own size (radius 24), so the preview shows
 // the grid as it will look, not a sample of its line.
-const PREVIEW_BIOMES = [
-  Biome.Plain, Biome.Plain, Biome.Forest, Biome.Forest, Biome.Water,
-  Biome.Plain, Biome.Forest, Biome.Forest, Biome.Water, Biome.Water,
-  Biome.Desert, Biome.Plain, Biome.Mountain, Biome.Water, Biome.Water,
-];
-const PREVIEW_CELLS = PREVIEW_BIOMES.map((biome, i) => {
+const PREVIEW_HEXES = Array.from({ length: 15 }, (_, i) => {
   const col = Math.floor(i / 3);
   const row = i % 3;
   const center = { x: HEX_SIZE * 1.5 * col, y: Math.sqrt(3) * HEX_SIZE * (row + (col % 2) / 2) };
-  return { biome, corners: hexCorners(center, HEX_SIZE, Orientation.FlatTop) };
+  return hexCorners(center, HEX_SIZE, Orientation.FlatTop);
 });
-const PREVIEW_PATH = hexEdges(PREVIEW_CELLS.map((c) => c.corners))
+const PREVIEW_PATH = hexEdges(PREVIEW_HEXES)
   .map(([x1, y1, x2, y2]) => `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`)
   .join("");
 
@@ -65,9 +60,8 @@ function Preview({ style }: { style: GridStyle }) {
   const dash = style.kind === "dashed" ? [4, 3] : style.kind === "dotted" ? [0, 2.5] : [];
   return (
     <svg className="grid-preview" viewBox="-28 -25 200 154" aria-hidden>
-      {PREVIEW_CELLS.map(({ biome, corners }, i) => (
-        <polygon key={i} points={cornersToPoints(corners)} fill={BIOME_COLORS[biome]} />
-      ))}
+      {/* The empty map's gray: the lines are seen on what they will lie over. */}
+      <rect x="-28" y="-25" width="200" height="154" fill={BIOME_COLORS[Biome.None]} />
       <path
         d={PREVIEW_PATH}
         fill="none"

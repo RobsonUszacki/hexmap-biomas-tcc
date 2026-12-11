@@ -442,6 +442,11 @@ export const HexGrid = memo(function HexGrid({
       ctx.beginPath();
       ctx.rect(mapClip.x, mapClip.y, mapClip.width, mapClip.height);
       ctx.clip();
+      // Nothing illustrated yet: one fill under the cells, so no seams show between them.
+      if (drawnByKey?.size === 0) {
+        ctx.fillStyle = cssColorResolver()(BIOME_COLORS[Biome.None]);
+        ctx.fillRect(mapClip.x, mapClip.y, mapClip.width, mapClip.height);
+      }
     }
     drawFlatCells(ctx, {
       cells,

@@ -647,7 +647,7 @@ export default function App() {
       <aside className="sidebar" data-collapsed={!sidebarOpen}>
         <div className="sidebar-inner">
           <div>
-            <h1 className="app-title">Mapa hexagonal de biomas</h1>
+            <h1 className="app-title">Hexmap</h1>
             <p className="app-subtitle">Desenhe a base, gere o restante</p>
           </div>
 
@@ -995,7 +995,7 @@ export default function App() {
               cells={noiseDrawnCells}
               orientation={orientation}
               worldSeed={mapSeed}
-              active={mapView === "2d" && illustratedStyle}
+              active={mapView === "2d" && illustratedStyle && hasGenerated}
               zoom={mapViewport.zoom}
             />
             <HexGrid
@@ -1011,7 +1011,7 @@ export default function App() {
               processingArea={processingArea}
               rivers={rivers}
               noiseOrigin={noiseOrigin}
-              visualStyle={illustratedStyle ? "illustrated" : "flat"}
+              visualStyle={illustratedStyle && hasGenerated ? "illustrated" : "flat"}
               zoom={mapViewport.zoom}
             />
           </div>

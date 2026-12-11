@@ -58,7 +58,7 @@ import { HexGrid } from "./components/HexGrid";
 import { HexGrid3D } from "./components/HexGrid3D";
 import { IllustratedMapCanvas } from "./components/IllustratedMapCanvas";
 import { GridSettings } from "./components/GridSettings";
-import { DEFAULT_GRID_STYLE } from "./rendering/hexGrid";
+import { DEFAULT_GRID_STYLE, type GridStyle } from "./rendering/hexGrid";
 import { InfoHint } from "./components/InfoHint";
 import { VttImportDialog } from "./components/VttImportDialog";
 
@@ -208,6 +208,9 @@ function FitIcon() {
 // drawn flat. A constant, so HexGrid's memo holds.
 const NO_CELLS: CellJSON[] = [];
 
+// The faint grid of a map with nothing on it yet. On the screen only, never exported.
+const EMPTY_MAP_GRID: GridStyle = { width: 0.5, kind: "solid", color: "var(--map-grid-line)", opacity: 1 };
+
 export default function App() {
   const [orientation, setOrientation] = useState<Orientation>(Orientation.FlatTop);
   // null until the first generation rolls one.
@@ -239,6 +242,7 @@ export default function App() {
   // the noise's coordinates, growing left or up leaves them as they were.
   const noiseCells = useMemo(() => translateCells(cells, noiseOrigin), [cells, noiseOrigin]);
   const [hasGenerated, setHasGenerated] = useState(false);
+  const hasPainted = useMemo(() => cells.some((c) => c.biome !== Biome.None), [cells]);
   // Before the first generation: the cells the illustrated map has drawn so far.
   const [illustratedCells, setIllustratedCells] = useState<CellJSON[]>(NO_CELLS);
   const noiseRivers = useMemo(() => translateRivers(rivers, noiseOrigin), [rivers, noiseOrigin]);
@@ -1020,7 +1024,7 @@ export default function App() {
               rivers={rivers}
               noiseOrigin={noiseOrigin}
               visualStyle={illustratedStyle ? "illustrated" : "flat"}
-              grid={grid}
+              grid={grid ?? (illustratedStyle && !hasGenerated && !hasPainted ? EMPTY_MAP_GRID : null)}
               zoom={mapViewport.zoom}
             />
           </div>

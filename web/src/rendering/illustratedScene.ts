@@ -58,9 +58,10 @@ function resolveTuning(chain: EdgeChain, regionsById: Map<number, RenderRegion>)
   return {};
 }
 
-/** Neighbouring forests of different kinds join into one mass, shading from
- * one color to the other. */
-const FOREST_JOIN_CHANCE = 0.5;
+/** Chance that neighbouring forests of different kinds join into one mass,
+ * shading from one color to the other. 0: every border stays separate, since
+ * a border that joins only in places flickers between joined and not. */
+const FOREST_JOIN_CHANCE = 0;
 /** A small patch joined to the forest around it vanished into it. */
 const FOREST_JOIN_MIN_CELLS = 8;
 const JOINED_FACES: readonly [number, number] = [2, 5];

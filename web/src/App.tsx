@@ -988,6 +988,7 @@ export default function App() {
           <div className="map-stack" style={{ zoom: mapViewport.zoom }}>
             <IllustratedMapCanvas
               cells={hasGenerated ? noiseDrawnCells : cells}
+              rivers={noiseRivers}
               orientation={orientation}
               worldSeed={mapSeed}
               active={mapView === "2d" && illustratedStyle}

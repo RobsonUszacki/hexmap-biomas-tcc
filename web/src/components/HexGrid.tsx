@@ -14,9 +14,8 @@ import {
   HEX_SIZE,
 } from "../domain/layout";
 import type { RiverJSON } from "../domain/rivers";
-import { polygonPath, riverBankOutlines, riverPaths as buildRiverPaths } from "../domain/rivers";
+import { riverPaths as buildRiverPaths } from "../domain/rivers";
 import { canvasScale } from "../rendering/drawingContext";
-import { INK_COLOR } from "../rendering/renderers/coast";
 import { drawHexGrid, hexEdges, type GridStyle, type Segment } from "../rendering/hexGrid";
 import { useColorScheme } from "../hooks/useColorScheme";
 import { BiomeIcon } from "./BiomeIcon";
@@ -364,11 +363,13 @@ export const HexGrid = memo(function HexGrid({
     () => computeBorderSegments(cells, centersByKey, orientation, (cell) => cell.preserved),
     [cells, centersByKey, orientation],
   );
-  const riverPaths = useMemo(
-    () => buildRiverPaths(rivers, centersByKey, orientation, HEX_SIZE, noiseOrigin),
-    [rivers, centersByKey, orientation, noiseOrigin],
-  );
   const isIllustrated = visualStyle === "illustrated";
+  // The illustrated map's canvas draws its own rivers, in the same drawing as
+  // its cells, so a regenerated map and rivers swap together.
+  const riverPaths = useMemo(
+    () => (isIllustrated ? [] : buildRiverPaths(rivers, centersByKey, orientation, HEX_SIZE, noiseOrigin)),
+    [isIllustrated, rivers, centersByKey, orientation, noiseOrigin],
+  );
   const drawnByKey = useMemo(
     () => (isIllustrated ? new Map(drawnCells.map((cell) => [coordKey(cell), cell])) : null),
     [isIllustrated, drawnCells],
@@ -377,10 +378,6 @@ export const HexGrid = memo(function HexGrid({
   const gridEdges = useMemo(
     () => (hasGrid ? hexEdges([...geometryByKey.values()].map((g) => g.corners)) : null),
     [hasGrid, geometryByKey],
-  );
-  const riverBanks = useMemo(
-    () => (isIllustrated ? riverBankOutlines(riverPaths, cells, centersByKey, HEX_SIZE).map(polygonPath) : []),
-    [isIllustrated, cells, centersByKey, riverPaths],
   );
 
   const selectionSegments = useMemo(
@@ -570,9 +567,6 @@ export const HexGrid = memo(function HexGrid({
       ))}
       {/* Rivers last: an overlay over a finished map. pointerEvents none, so
       painting works as without them. */}
-      {riverBanks.map((d, i) => (
-        <path key={`river-bank-${i}`} d={d} fill={INK_COLOR} style={{ pointerEvents: "none" }} />
-      ))}
       {riverPaths.map((river, i) => (
         <path key={`river-${i}`} d={river.d} fill={RIVER_COLOR} style={{ pointerEvents: "none" }} />
       ))}

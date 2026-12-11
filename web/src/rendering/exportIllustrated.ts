@@ -30,7 +30,7 @@ export interface IllustratedExportOptions {
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-function sceneRivers(
+export function sceneRivers(
   { cells, orientation, rivers }: IllustratedExportOptions,
   scene: IllustratedScene,
   color: string,

@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
 
-  /* Warm paper tone: the map itself is the darkest, most saturated thing. */
+  /* Warm paper tone. */
   --surface-0: #f4f3ee;
   --surface-1: #ffffff;
   --surface-2: #eae8e0;
@@ -15,8 +15,8 @@
   --on-accent: #ffffff;
   --accent-surface: #f3e4c6;
 
-  --map-surface: #0f1512;
-  --map-grid-line: #1f2a24;
+  --map-surface: #e4e2d8;
+  --map-grid-line: #b5b2a3;
   --map-selection: #1f8fe0;
 
   --danger: #b3261e;

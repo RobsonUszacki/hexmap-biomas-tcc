@@ -702,7 +702,7 @@ export default function App() {
                 title={colorScheme === "dark" ? "Modo claro" : "Modo escuro"}
                 aria-label={colorScheme === "dark" ? "Mudar para o modo claro" : "Mudar para o modo escuro"}
               >
-                {colorScheme === "dark" ? <SunIcon /> : <MoonIcon />}
+                {colorScheme === "dark" ? <MoonIcon /> : <SunIcon />}
               </button>
             </div>
             <p className="app-subtitle">Desenhe a base, gere o restante</p>

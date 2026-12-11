@@ -151,7 +151,7 @@ function drawFlatCells(ctx: CanvasRenderingContext2D, options: FlatCellsOptions)
     let hexagons = byBiome.get(cell.biome);
     if (!hexagons) byBiome.set(cell.biome, (hexagons = []));
     hexagons.push(corners);
-    if (!isIllustrated && cell.biome !== Biome.None) iconsToDraw.push({ biome: cell.biome, center, opacity });
+    if (cell.biome !== Biome.None) iconsToDraw.push({ biome: cell.biome, center, opacity });
   }
 
   ctx.lineWidth = GRID_LINE_WIDTH;
@@ -373,9 +373,10 @@ export const HexGrid = memo(function HexGrid({
     () => (isIllustrated ? new Map(drawnCells.map((cell) => [coordKey(cell), cell])) : null),
     [isIllustrated, drawnCells],
   );
+  const hasGrid = grid !== null;
   const gridEdges = useMemo(
-    () => (grid ? hexEdges([...geometryByKey.values()].map((g) => g.corners)) : null),
-    [grid !== null, geometryByKey],
+    () => (hasGrid ? hexEdges([...geometryByKey.values()].map((g) => g.corners)) : null),
+    [hasGrid, geometryByKey],
   );
   const riverBanks = useMemo(
     () => (isIllustrated ? riverBankOutlines(riverPaths, cells, centersByKey, HEX_SIZE).map(polygonPath) : []),

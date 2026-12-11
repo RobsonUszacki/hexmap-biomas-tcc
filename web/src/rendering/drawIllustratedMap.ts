@@ -146,11 +146,16 @@ export function drawIllustratedMap(
 
   if (grid) drawHexGrid(ctx, grid.edges, grid.style);
 
-  // Every bank first, then every course's water, so confluences merge.
-  for (const banks of [true, false]) {
-    for (const river of rivers) {
-      fillLoops(ctx, [banks ? river.bank : river.water], banks ? INK_COLOR : river.color);
-    }
+  // Every bank first, then every course's water, so confluences merge. The
+  // banks are cut at the coast: past it they crossed the coast's own ink and
+  // ran on into the sea as a pipe.
+  if (rivers.length > 0) {
+    ctx.save();
+    traceLoops(ctx, regionGeometry.filter((g) => !isWaterBiome(g.region.biome)).flatMap(groundLoops));
+    ctx.clip("evenodd");
+    for (const river of rivers) fillLoops(ctx, [river.bank], INK_COLOR);
+    ctx.restore();
+    for (const river of rivers) fillLoops(ctx, [river.water], river.color);
   }
 
   ctx.restore();

@@ -4,6 +4,8 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "re
 import { Biome, type CellJSON, type Orientation } from "../domain/hexmap";
 import { buildIllustratedScene, resolveCanvasColors } from "../rendering/illustratedScene";
 import { drawIllustratedMap } from "../rendering/drawIllustratedMap";
+import { sceneRivers } from "../rendering/exportIllustrated";
+import type { RiverJSON } from "../domain/rivers";
 import { canvasScale } from "../rendering/drawingContext";
 import { useColorScheme } from "../hooks/useColorScheme";
 
@@ -11,6 +13,8 @@ const REDRAW_DELAY_MS = 250;
 
 interface IllustratedMapCanvasProps {
   cells: CellJSON[];
+  /** In the cells' coordinates. */
+  rivers: RiverJSON[];
   orientation: Orientation;
   worldSeed: number;
   /** False while hidden: rebuilds and redraws nothing, and shows its last
@@ -26,6 +30,7 @@ interface IllustratedMapCanvasProps {
 
 export const IllustratedMapCanvas = memo(function IllustratedMapCanvas({
   cells,
+  rivers,
   orientation,
   worldSeed,
   active,
@@ -37,18 +42,22 @@ export const IllustratedMapCanvas = memo(function IllustratedMapCanvas({
   const colorScheme = useColorScheme();
 
   // A paint drag changes `cells` once per hexagon: rebuilding the scene for
-  // each would stall the drag.
-  const deferredCells = useDeferredValue(cells);
+  // each would stall the drag. Together with the rivers, so a regenerated map
+  // and its rivers appear in the same drawing.
+  const latest = useMemo(() => ({ cells, rivers }), [cells, rivers]);
+  const deferred = useDeferredValue(latest);
 
-  const shown = useRef({ cells: deferredCells, orientation, worldSeed });
-  if (active) shown.current = { cells: deferredCells, orientation, worldSeed };
+  const shown = useRef({ ...deferred, orientation, worldSeed });
+  if (active) shown.current = { ...deferred, orientation, worldSeed };
   const input = shown.current;
 
   // Apart from drawing, so a theme change only redraws.
-  const scene = useMemo(
-    () => buildIllustratedScene(input.cells, input.orientation, input.worldSeed),
-    [input.cells, input.orientation, input.worldSeed],
-  );
+  const scene = useMemo(() => {
+    const built = buildIllustratedScene(input.cells, input.orientation, input.worldSeed);
+    const options = { cells: input.cells, orientation: input.orientation, worldSeed: input.worldSeed, rivers: input.rivers };
+    // Its colour is the theme's, set at drawing.
+    return { ...built, rivers: sceneRivers(options, built, "") };
+  }, [input.cells, input.rivers, input.orientation, input.worldSeed]);
 
   // Drawn at the size it is shown, in powers of two so a wheel zoom rarely
   // redraws: a large map fit to the pane is zoomed far out, and at full size
@@ -89,6 +98,7 @@ export const IllustratedMapCanvas = memo(function IllustratedMapCanvas({
       ...scene,
       clip,
       colorByBiome,
+      rivers: scene.rivers.map((r) => ({ ...r, color: colorByBiome.get(Biome.Water) ?? "#4a9eef" })),
       background: emptyBackground ? colorByBiome.get(Biome.None) : undefined,
     });
   }, [scene, colorScheme, active, settledScale, wanted, emptyBackground]);

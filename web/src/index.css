@@ -436,12 +436,8 @@ button {
 .grid-preview {
   display: block;
   width: 100%;
-  height: 34px;
-  padding: 0 4px;
-  box-sizing: border-box;
   border-radius: var(--radius-sm);
-  /* A mid tone, like the map's land, so any line color reads. */
-  background: #8c9a78;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .grid-field {
   display: flex;

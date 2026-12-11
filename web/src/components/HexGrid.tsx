@@ -175,7 +175,7 @@ function drawFlatCells(ctx: CanvasRenderingContext2D, options: FlatCellsOptions)
     }
   }
   ctx.globalAlpha = 1;
-  if (grid) drawHexGrid(ctx, grid.edges, grid.style);
+  if (grid) drawHexGrid(ctx, grid.edges, { ...grid.style, color: resolveColor(grid.style.color) });
   if (icons) {
     for (const { biome, center, opacity } of iconsToDraw) {
       ctx.globalAlpha = opacity;
@@ -536,7 +536,7 @@ export const HexGrid = memo(function HexGrid({
           x2={seg.x2}
           y2={seg.y2}
           stroke="var(--accent)"
-          strokeWidth={3}
+          strokeWidth={1.5}
           strokeLinecap="round"
           style={{ pointerEvents: "none" }}
         />

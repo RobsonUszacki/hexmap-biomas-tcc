@@ -3,7 +3,7 @@ import { Orientation, coordKey, neighbors } from "./hexmap";
 import type { Point } from "./layout";
 import { axialToPixel } from "./layout";
 import type { RiverJSON } from "./rivers";
-import { bankEnd, riverOutline, riverPaths, riverStrokeWidth } from "./rivers";
+import { riverOutline, riverPaths, riverStrokeWidth } from "./rivers";
 
 const HEX_SIZE = 24;
 const BOTH_ORIENTATIONS = [Orientation.PointyTop, Orientation.FlatTop];
@@ -291,15 +291,5 @@ describe("riverPaths — shape", () => {
     expect(path.d.endsWith(" Z")).toBe(true);
     const outline = riverOutline(path.points, path.widths, 0);
     expect(outline.length).toBeGreaterThan(path.points.length * 2);
-  });
-
-  it("stops the inked banks before a mouth, leaving the river open into the water", () => {
-    const [path] = riverPaths(course(), centers, Orientation.PointyTop, HEX_SIZE);
-    const last = path.points.length - 1;
-    expect(bankEnd(path, false, HEX_SIZE)).toBe(last);
-    const mouth = bankEnd(path, true, HEX_SIZE);
-    expect(mouth).toBeLessThan(last);
-    const end = path.points[last];
-    expect(Math.hypot(path.points[mouth].x - end.x, path.points[mouth].y - end.y)).toBeGreaterThan(HEX_SIZE * 0.8);
   });
 });

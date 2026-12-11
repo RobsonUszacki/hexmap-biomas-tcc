@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { expandProject, type GrowMargins } from "./api/client";
 import { useDebouncedGeneration } from "./hooks/useDebouncedGeneration";
+import { toggleColorScheme, useColorScheme } from "./hooks/useColorScheme";
 import { useHistory } from "./hooks/useHistory";
 import { useMapView } from "./hooks/useMapView";
 import type { AxialCoord, CellJSON, ProjectJSON } from "./domain/hexmap";
@@ -100,6 +101,33 @@ function MenuIcon() {
         stroke="currentColor"
         strokeWidth={2}
         strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth={2} />
+      <path
+        d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinejoin="round"
       />
     </svg>
   );
@@ -212,6 +240,7 @@ const NO_CELLS: CellJSON[] = [];
 const EMPTY_MAP_GRID: GridStyle = { width: 0.5, kind: "solid", color: "var(--map-grid-line)", opacity: 1 };
 
 export default function App() {
+  const colorScheme = useColorScheme();
   const [orientation, setOrientation] = useState<Orientation>(Orientation.FlatTop);
   // null until the first generation rolls one.
   const [seed, setSeed] = useState<number | null>(null);
@@ -664,7 +693,18 @@ export default function App() {
       <aside className="sidebar" data-collapsed={!sidebarOpen}>
         <div className="sidebar-inner">
           <div>
-            <h1 className="app-title">Hexmap</h1>
+            <div className="app-title-row">
+              <h1 className="app-title">Hexmap</h1>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={toggleColorScheme}
+                title={colorScheme === "dark" ? "Modo claro" : "Modo escuro"}
+                aria-label={colorScheme === "dark" ? "Mudar para o modo claro" : "Mudar para o modo escuro"}
+              >
+                {colorScheme === "dark" ? <SunIcon /> : <MoonIcon />}
+              </button>
+            </div>
             <p className="app-subtitle">Desenhe a base, gere o restante</p>
           </div>
 

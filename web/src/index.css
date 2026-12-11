@@ -628,6 +628,12 @@ button {
   gap: 14px;
 }
 
+.app-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .app-title {
   font: 600 17px/1.3 var(--font-display);
   margin: 0;

@@ -1,7 +1,7 @@
 // A visual layer only: HexGrid, drawn invisibly on top, keeps all the
 // interaction.
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import type { CellJSON, Orientation } from "../domain/hexmap";
+import { Biome, type CellJSON, type Orientation } from "../domain/hexmap";
 import { buildIllustratedScene, resolveCanvasColors } from "../rendering/illustratedScene";
 import { drawIllustratedMap } from "../rendering/drawIllustratedMap";
 import { canvasScale } from "../rendering/drawingContext";
@@ -16,6 +16,10 @@ interface IllustratedMapCanvasProps {
   /** False while hidden: rebuilds and redraws nothing, and shows its last
    * drawing again at no cost if the map did not change. */
   active: boolean;
+  /** Nothing generated yet: the map's gray lies under the drawing. */
+  emptyBackground: boolean;
+  /** The cells the drawing shows, once it does. */
+  onDrawn?: (cells: CellJSON[]) => void;
   /** The scale the map is shown at. */
   zoom: number;
 }
@@ -25,6 +29,8 @@ export const IllustratedMapCanvas = memo(function IllustratedMapCanvas({
   orientation,
   worldSeed,
   active,
+  emptyBackground,
+  onDrawn,
   zoom,
 }: IllustratedMapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -56,16 +62,16 @@ export const IllustratedMapCanvas = memo(function IllustratedMapCanvas({
     return () => clearTimeout(timer);
   }, [wanted, settledScale]);
 
-  const drawn = useRef<{ scene: typeof scene; colorScheme: typeof colorScheme; scale: number } | null>(null);
+  const drawn = useRef<{ scene: typeof scene; colorScheme: typeof colorScheme; scale: number; emptyBackground: boolean } | null>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
     const { viewport, clip } = scene;
     const last = drawn.current;
     // A new scene is drawn anyway: at the scale it is shown at now.
     const scale = last?.scene === scene ? settledScale : wanted;
-    if (!active || (last?.scene === scene && last.colorScheme === colorScheme && last.scale === scale)) return;
+    if (!active || (last?.scene === scene && last.colorScheme === colorScheme && last.scale === scale && last.emptyBackground === emptyBackground)) return;
     if (!canvas || viewport.width === 0 || viewport.height === 0 || !clip) return;
-    drawn.current = { scene, colorScheme, scale };
+    drawn.current = { scene, colorScheme, scale, emptyBackground };
     if (scale !== settledScale) setSettledScale(scale);
 
     canvas.width = Math.ceil(viewport.width * scale);
@@ -78,8 +84,19 @@ export const IllustratedMapCanvas = memo(function IllustratedMapCanvas({
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, viewport.width, viewport.height);
 
-    drawIllustratedMap(ctx, { ...scene, clip, colorByBiome: resolveCanvasColors() });
-  }, [scene, colorScheme, active, settledScale, wanted]);
+    const colorByBiome = resolveCanvasColors();
+    drawIllustratedMap(ctx, {
+      ...scene,
+      clip,
+      colorByBiome,
+      background: emptyBackground ? colorByBiome.get(Biome.None) : undefined,
+    });
+  }, [scene, colorScheme, active, settledScale, wanted, emptyBackground]);
+
+  // After the drawing effect: HexGrid draws flat what the drawing lacks.
+  useEffect(() => {
+    if (active) onDrawn?.(input.cells);
+  }, [active, scene, input.cells, onDrawn]);
 
   return (
     <canvas

@@ -41,6 +41,8 @@ export interface IllustratedMapScene {
   clip: { x: number; y: number; width: number; height: number };
   /** For the exports; on screen HexGrid draws them as SVG. */
   rivers?: SceneRiver[];
+  /** Laid under everything, for a map with nothing generated yet. */
+  background?: string;
   /** For the exports; on screen HexGrid draws it. */
   grid?: { edges: Segment[]; style: GridStyle };
 }
@@ -81,12 +83,19 @@ function softenLandBorders(ctx: DrawingContext, regionGeometry: RegionGeometry[]
 
 export function drawIllustratedMap(
   ctx: DrawingContext,
-  { regionGeometry, reliefOrder, colorByBiome, clip, rivers = [], grid }: IllustratedMapScene,
+  { regionGeometry, reliefOrder, colorByBiome, clip, rivers = [], grid, background }: IllustratedMapScene,
 ): void {
   ctx.save();
   ctx.beginPath();
   ctx.rect(clip.x, clip.y, clip.width, clip.height);
   ctx.clip();
+
+  if (background) {
+    ctx.beginPath();
+    ctx.rect(clip.x, clip.y, clip.width, clip.height);
+    ctx.fillStyle = background;
+    ctx.fill();
+  }
 
   // Grounds first: they tile the map, so no later drawing is covered by a
   // neighbour's ground.

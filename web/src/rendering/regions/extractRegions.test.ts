@@ -57,9 +57,20 @@ describe("extractRegions", () => {
     expect(extractRegions(cells)).toHaveLength(0);
   });
 
-  it("excludes cells without a regionId", () => {
-    const cells: CellJSON[] = [cell(0, 0, Biome.Water)];
-    expect(extractRegions(cells)).toHaveLength(0);
+  it("groups cells without a regionId (painted before generating) by touching and biome", () => {
+    const cells: CellJSON[] = [
+      cell(0, 0, Biome.Forest),
+      cell(1, 0, Biome.Forest),
+      cell(1, -1, Biome.Water),
+      cell(5, 5, Biome.Forest),
+    ];
+    const regions = extractRegions(cells);
+    expect(regions.map((r) => [r.biome, r.cells.length]).sort()).toEqual([
+      [Biome.Forest, 1],
+      [Biome.Forest, 2],
+      [Biome.Water, 1],
+    ].sort());
+    expect(regions.find((r) => r.cells.length === 2)?.id).toBe(anchorId(0, 0));
   });
 
   it("keeps distinct biomes separate even when adjacent regionIds collide across a real grid", () => {

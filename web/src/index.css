@@ -306,6 +306,50 @@ button {
   font-size: 0.85rem;
   cursor: pointer;
 }
+.map-style-toggle label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.grid-gear {
+  padding: 0 4px;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.grid-settings-popover {
+  position: fixed;
+  inset: auto;
+  top: 104px;
+  right: 16px;
+  margin: 0;
+  width: 220px;
+  text-align: left;
+  padding: 12px;
+  background: var(--surface-1);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  font-size: 0.85rem;
+}
+.grid-settings-popover:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.grid-settings-popover label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.grid-settings-popover output {
+  float: right;
+}
 
 /* Bottom-left, clear of the legend. */
 .map-3d-controls {

@@ -13,6 +13,7 @@ import { drawMarks } from "./renderers/marks";
 import { drawScatterElements } from "./renderers/scatterElements";
 import { fillLoops, traceLoops } from "./renderers/fillLoops";
 import { blurredLayer, type DrawingContext } from "./drawingContext";
+import { drawHexGrid, type GridStyle, type Segment } from "./hexGrid";
 
 export interface RegionGeometry {
   region: RenderRegion;
@@ -40,6 +41,8 @@ export interface IllustratedMapScene {
   clip: { x: number; y: number; width: number; height: number };
   /** For the exports; on screen HexGrid draws them as SVG. */
   rivers?: SceneRiver[];
+  /** For the exports; on screen HexGrid draws it. */
+  grid?: { edges: Segment[]; style: GridStyle };
 }
 
 export interface SceneRiver {
@@ -78,7 +81,7 @@ function softenLandBorders(ctx: DrawingContext, regionGeometry: RegionGeometry[]
 
 export function drawIllustratedMap(
   ctx: DrawingContext,
-  { regionGeometry, reliefOrder, colorByBiome, clip, rivers = [] }: IllustratedMapScene,
+  { regionGeometry, reliefOrder, colorByBiome, clip, rivers = [], grid }: IllustratedMapScene,
 ): void {
   ctx.save();
   ctx.beginPath();
@@ -131,6 +134,8 @@ export function drawIllustratedMap(
       drawMountains(ctx, (elements as Peak[]) ?? [], style.colors);
     }
   }
+
+  if (grid) drawHexGrid(ctx, grid.edges, grid.style);
 
   // Every bank first, then every course's water, so confluences merge.
   for (const banks of [true, false]) {

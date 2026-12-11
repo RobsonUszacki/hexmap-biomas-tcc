@@ -57,6 +57,8 @@ import {
 import { HexGrid } from "./components/HexGrid";
 import { HexGrid3D } from "./components/HexGrid3D";
 import { IllustratedMapCanvas } from "./components/IllustratedMapCanvas";
+import { GridSettings } from "./components/GridSettings";
+import { DEFAULT_GRID_STYLE } from "./rendering/hexGrid";
 import { InfoHint } from "./components/InfoHint";
 import { VttImportDialog } from "./components/VttImportDialog";
 
@@ -202,6 +204,10 @@ function FitIcon() {
   );
 }
 
+// Before the first generation nothing is illustrated yet, so every cell is
+// drawn flat. A constant, so HexGrid's memo holds.
+const NO_CELLS: CellJSON[] = [];
+
 export default function App() {
   const [orientation, setOrientation] = useState<Orientation>(Orientation.FlatTop);
   // null until the first generation rolls one.
@@ -209,8 +215,12 @@ export default function App() {
   const [randomSeed, setRandomSeed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<"grid" | "environment">("grid");
-  const [mapView, setMapView] = useState<"2d" | "3d">("2d");
-  const [illustratedStyle, setIllustratedStyle] = useState(true);
+  const [view, setView] = useState<"flat" | "illustrated" | "3d">("illustrated");
+  const mapView = view === "3d" ? "3d" : "2d";
+  const illustratedStyle = view === "illustrated";
+  const [gridOn, setGridOn] = useState(false);
+  const [gridStyle, setGridStyle] = useState(DEFAULT_GRID_STYLE);
+  const grid = illustratedStyle && gridOn ? gridStyle : null;
   const [elevationExaggeration, setElevationExaggeration] = useState(0.5);
 
   // Exactly what the backend last returned: the frontend never classifies.
@@ -443,16 +453,18 @@ export default function App() {
     }
   };
 
-  const illustratedExport = { cells: noiseCells, orientation, worldSeed: mapSeed, rivers: noiseRivers };
+  const illustratedExport = { cells: noiseCells, orientation, worldSeed: mapSeed, rivers: noiseRivers, grid };
+  // Before the first generation the screen shows the flat cells, so that is what is saved.
+  const exportIllustrated = illustratedStyle && hasGenerated;
   const handleExportSVG = () => {
-    if (illustratedStyle) {
+    if (exportIllustrated) {
       downloadBlob(renderIllustratedSVG(illustratedExport), "mapa-hexagonal.svg", "image/svg+xml");
     } else {
       downloadMapSVG({ cells: noiseCells, orientation, rivers: noiseRivers });
     }
   };
   const handleExportPNG = () => {
-    const png = illustratedStyle
+    const png = exportIllustrated
       ? renderIllustratedPNG(illustratedExport).then((blob) => downloadBlob(blob, "mapa-hexagonal.png", "image/png"))
       : downloadMapPNG({ cells: noiseCells, orientation, rivers: noiseRivers });
     png.catch((err) => {
@@ -496,7 +508,7 @@ export default function App() {
         KM_PER_HEX,
         base,
         noiseRivers,
-        illustratedStyle ? (layout) => renderIllustratedVttPNG(illustratedExport, layout) : undefined,
+        exportIllustrated ? (layout) => renderIllustratedVttPNG(illustratedExport, layout) : undefined,
       );
       setVttImportBase(base);
     });
@@ -948,35 +960,28 @@ export default function App() {
         )}
 
         <div className="map-view-switch" role="tablist" aria-label="Visualização do mapa">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mapView === "2d"}
-            className="tab-button"
-            onClick={() => setMapView("2d")}
-          >
-            2D
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mapView === "3d"}
-            className="tab-button"
-            onClick={() => setMapView("3d")}
-          >
-            3D
-          </button>
+          {(
+            [
+              ["flat", "Normal"],
+              ["illustrated", "Ilustrado"],
+              ["3d", "3D"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={view === id}
+              className="tab-button"
+              onClick={() => setView(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        {mapView === "2d" && (
-          <label className="map-style-toggle">
-            <input
-              type="checkbox"
-              checked={illustratedStyle}
-              onChange={(e) => setIllustratedStyle(e.target.checked)}
-            />
-            Mapa ilustrado
-          </label>
+        {illustratedStyle && (
+          <GridSettings enabled={gridOn} onEnabledChange={setGridOn} style={gridStyle} onStyleChange={setGridStyle} />
         )}
 
         {/* Kept mounted under the other views, so coming back to 2D does not
@@ -1000,7 +1005,7 @@ export default function App() {
             />
             <HexGrid
               cells={cells}
-              drawnCells={drawnCells}
+              drawnCells={hasGenerated ? drawnCells : NO_CELLS}
               onStrokeChange={setStroking}
               orientation={orientation}
               onCellClick={handleCellClick}
@@ -1011,7 +1016,8 @@ export default function App() {
               processingArea={processingArea}
               rivers={rivers}
               noiseOrigin={noiseOrigin}
-              visualStyle={illustratedStyle && hasGenerated ? "illustrated" : "flat"}
+              visualStyle={illustratedStyle ? "illustrated" : "flat"}
+              grid={grid}
               zoom={mapViewport.zoom}
             />
           </div>
